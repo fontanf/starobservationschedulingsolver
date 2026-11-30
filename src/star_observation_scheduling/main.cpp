@@ -50,6 +50,8 @@ Output run(
     if (algorithm == "column-generation") {
         ColumnGenerationOptionalParameters parameters;
         read_args(parameters, vm);
+        if (vm.count("linear-programming-solver"))
+            parameters.linear_programming_solver = vm["linear-programming-solver"].as<std::string>();
         return column_generation_greedy(instance, parameters);
 #ifdef XPRESS_FOUND
     } else if (algorithm == "benders-decomposition") {
@@ -84,6 +86,7 @@ int main(int argc, char *argv[])
         ("log,l", po::value<std::string>(), "set log file")
         ("log-to-stderr", "write log to stderr")
 
+        ("linear-programming-solver,", po::value<std::string>(), "set linear programming solver (column generation): clp, highs, knitro...")
         ("maximum-number-of-iterations,", po::value<int>(), "set the maximum number of iterations")
         ("maximum-number-of-iterations-without-improvement,", po::value<int>(), "set the maximum number of iterations without improvement")
         ;

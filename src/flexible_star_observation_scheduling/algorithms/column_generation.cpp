@@ -62,11 +62,15 @@ public:
         fixed_nights_(instance.number_of_nights())
     {  }
 
-    virtual std::vector<std::shared_ptr<const Column>> initialize_pricing(
-            const std::vector<std::pair<std::shared_ptr<const Column>, Value>>& fixed_columns);
-
     virtual PricingOutput solve_pricing(
-            const std::vector<Value>& duals);
+            bool solve_feasibility,
+            const std::vector<std::pair<std::shared_ptr<const Column>, Value>>& fixed_columns,
+            const std::vector<std::shared_ptr<const columngenerationsolver::BranchingDecision>>& branching_decisions,
+            const std::unordered_set<std::shared_ptr<const Column>>& tabu,
+            const std::vector<Value>& duals,
+            const std::vector<std::pair<std::shared_ptr<const columngenerationsolver::Cut>, Value>>& cut_duals,
+            PricingType pricing_type,
+            Value overcost_goal);
 
 private:
 
@@ -118,8 +122,22 @@ columngenerationsolver::Model get_model(
     return model;
 }
 
-std::vector<std::shared_ptr<const Column>> PricingSolver::initialize_pricing(
-            const std::vector<std::pair<std::shared_ptr<const Column>, Value>>& fixed_columns)
+struct ColumnExtra
+{
+    NightId night_id;
+    starobservationschedulingsolver::flexible_single_night_star_observation_scheduling::Solution snsosp_solution;
+    std::vector<std::pair<ObservableId, std::vector<Counter>>> snsosp2sosp;
+};
+
+PricingOutput PricingSolver::solve_pricing(
+            bool solve_feasibility,
+            const std::vector<std::pair<std::shared_ptr<const Column>, Value>>& fixed_columns,
+            const std::vector<std::shared_ptr<const columngenerationsolver::BranchingDecision>>&,
+            const std::unordered_set<std::shared_ptr<const Column>>&,
+            const std::vector<Value>& duals,
+            const std::vector<std::pair<std::shared_ptr<const columngenerationsolver::Cut>, Value>>&,
+            PricingSolver::PricingType,
+            Value)
 {
     std::fill(fixed_targets_.begin(), fixed_targets_.end(), -1);
     std::fill(fixed_nights_.begin(), fixed_nights_.end(), -1);
@@ -138,19 +156,7 @@ std::vector<std::shared_ptr<const Column>> PricingSolver::initialize_pricing(
             }
         }
     }
-    return {};
-}
 
-struct ColumnExtra
-{
-    NightId night_id;
-    starobservationschedulingsolver::flexible_single_night_star_observation_scheduling::Solution snsosp_solution;
-    std::vector<std::pair<ObservableId, std::vector<Counter>>> snsosp2sosp;
-};
-
-PricingOutput PricingSolver::solve_pricing(
-            const std::vector<Value>& duals)
-{
     PricingOutput output;
     Value reduced_cost_bound = 0.0;
 
@@ -174,7 +180,7 @@ PricingOutput PricingSolver::solve_pricing(
                     observation_time_pos < (Counter)observable.observation_times.size();
                     ++observation_time_pos) {
                 starobservationschedulingsolver::flexible_single_night_star_observation_scheduling::Profit profit
-                    = observable.profits[observation_time_pos]
+                    = ((solve_feasibility)? 0: observable.profits[observation_time_pos])
                     - duals[instance_.number_of_nights() + observable.target_id];
                 if (profit <= 0)
                     continue;
@@ -230,7 +236,7 @@ PricingOutput PricingSolver::solve_pricing(
 
         reduced_cost_bound = (std::max)(
                 reduced_cost_bound,
-                columngenerationsolver::compute_reduced_cost(column, duals));
+                compute_reduced_cost(solve_feasibility, column, duals));
     }
 
     output.overcost = instance_.number_of_nights() * std::max(0.0, reduced_cost_bound);

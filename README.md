@@ -70,8 +70,12 @@ Implemented algorithms:
 
 Compile:
 ```shell
-bazel build -- //...
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+cmake --install build --config Release --prefix install
 ```
+
+The linear programming solvers available to the column generation algorithms are selected at configure time with the options `STAROBSERVATIONSCHEDULINGSOLVER_USE_CLP` (default `ON`), `STAROBSERVATIONSCHEDULINGSOLVER_USE_HIGHS` (default `ON`) and `STAROBSERVATIONSCHEDULINGSOLVER_USE_KNITRO` (default `OFF`, requires the `KNITRODIR` environment variable). The one used at runtime is chosen with `--linear-programming-solver clp|highs|knitro` (default: `clp`).
 
 Download data:
 ```shell

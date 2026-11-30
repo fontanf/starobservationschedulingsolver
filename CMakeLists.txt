@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.15.0)
 
 project(StarObservationSchedulingSolver LANGUAGES CXX)
 
+# Linear programming solvers used by the column generation algorithms.
+option(STAROBSERVATIONSCHEDULINGSOLVER_USE_CLP "Use CLP" ON)
+option(STAROBSERVATIONSCHEDULINGSOLVER_USE_HIGHS "Use HiGHS" ON)
+option(STAROBSERVATIONSCHEDULINGSOLVER_USE_KNITRO "Use Knitro" OFF)
+
 # Avoid FetchContent warning.
 cmake_policy(SET CMP0135 NEW)
 
